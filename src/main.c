@@ -8,7 +8,7 @@
 #include "codec.h"
 
 
-#define PERIOD_MS     20     /* mets 20 pour le test 1 */
+#define PERIOD_MS     20    
 #define NB_SAMPLES    5000
 #define STACK_SIZE    1024
 #define CAN_ID_MESURE 0x123
