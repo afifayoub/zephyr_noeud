@@ -5,6 +5,8 @@
 #include <zephyr/task_wdt/task_wdt.h>
 #include <zephyr/sys/reboot.h>
 
+#include "codec.h"
+
 
 #define PERIOD_MS     20     /* mets 20 pour le test 1 */
 #define NB_SAMPLES    5000
@@ -110,12 +112,12 @@ static void can_thread(void *a, void *b, void *c)
 
 		struct can_frame frame = {
 			.id = CAN_ID_MESURE,
-			.dlc = 3,
+			.dlc = can_payload_len,
 			.flags = 0,
 		};
-		frame.data[0] = s.seq & 0xFF;          /* numero, poids faible */
-		frame.data[1] = (s.seq >> 8) & 0xFF;   /* numero, poids fort */
-		frame.data[2] = (uint8_t)s.value;      /* valeur de la mesure */
+
+		encode_can_payload(&s,frame.data);
+
 
 		int64_t t0 = k_uptime_ticks();
 		ret = can_send(can_dev, &frame, K_MSEC(10), NULL, NULL);

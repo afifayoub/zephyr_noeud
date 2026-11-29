@@ -1,0 +1,4 @@
+tests:
+  codec.basic:
+    platform_allow: native_sim
+    tags : codec
