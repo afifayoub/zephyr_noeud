@@ -1,0 +1,62 @@
+name: CI
+
+# Quand lancer la CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:   # bouton "Run workflow" sur GitHub
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # native_sim se compile avec le gcc de la machine : pas besoin du SDK Zephyr
+      ZEPHYR_TOOLCHAIN_VARIANT: host
+
+    steps:
+      - name: Recuperer le code du projet
+        uses: actions/checkout@v7
+        with:
+          path: app_noeud
+
+      - name: Installer les outils systeme
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build gperf device-tree-compiler gcc-multilib g++-multilib
+
+      - name: Installer west et telecharger Zephyr
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install west
+          west init -l app_noeud
+          west update --narrow -o=--depth=1
+          pip install -r zephyr/scripts/requirements-base.txt \
+                      -r zephyr/scripts/requirements-build-test.txt \
+                      -r zephyr/scripts/requirements-run-test.txt
+
+      - name: Lancer les tests unitaires
+        run: |
+          source .venv/bin/activate
+          west twister -T app_noeud/tests -p native_sim --inline-logs -O twister-out
+
+      - name: Compiler l'application (avec SocketCAN)
+        run: |
+          source .venv/bin/activate
+          west build -b native_sim -S socketcan-native-sim -d build app_noeud
+
+      - name: Conserver les rapports de test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-twister
+          path: |
+            twister-out/twister.log
+            twister-out/twister_report.xml
+          if-no-files-found: ignore
