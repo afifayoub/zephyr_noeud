@@ -1,0 +1,19 @@
+# Decrit ce que west doit telecharger pour compiler ce projet.
+manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      # Commit exact utilise en local (v4.5.0-1672) : la CI reste reproductible.
+      revision: 072fd9442fe12568bcc3d3c61e4f390ed5cf35a3
+      import:
+        # Seuls les modules utiles a native_sim, au lieu de tous.
+        name-allowlist:
+          - mbedtls
+          - tf-psa-crypto
+
+  self:
+    path: app_noeud
