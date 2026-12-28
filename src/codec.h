@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "sample.h"
 
-#define can_payload_len 3
+#define can_payload_len 4
 
 void encode_can_payload(const struct sample *s, uint8_t out[can_payload_len]);
 

@@ -10,7 +10,8 @@ ZTEST(codec,test_encode_seq_4999){
 
     zassert_equal(out[0],0x87, "poids faible de 4999");
     zassert_equal(out[1],0x13, "poids fort de 4999");
-    zassert_equal(out[2],29, "valeur");
+    zassert_equal(out[2],29, "poids faible de la valeur");
+    zassert_equal(out[3],0x00, "poids fort de la valeur");
 
 }
 
@@ -77,6 +78,47 @@ ZTEST(codec, test_complet_encode_decode)
 			zassert_equal(trouve.value, origin.value,
 				      "value differente pour seq=%u value=%d", origin.seq, origin.value);
 		}
+	}
+}
+
+ZTEST(codec, test_negatif)
+{
+	struct sample s = {.seq = 1, .value = -5};
+	struct sample trouve;
+	uint8_t out[can_payload_len];
+
+	encode_can_payload(&s, out);
+	decode_can_payload(out, &trouve);
+
+	zassert_equal(trouve.value, -5, "attendu -5, trouve %d", trouve.value);
+}
+
+ZTEST(codec, test_encode_negatif_octets)
+{
+	struct sample s = {.seq = 1, .value = -5};
+	uint8_t out[can_payload_len];
+
+	encode_can_payload(&s, out);
+
+	/* -5 = 0xFFFB en complement a deux, poids faible en premier */
+	zassert_equal(out[2], 0xFB, "poids faible de -5");
+	zassert_equal(out[3], 0xFF, "poids fort de -5");
+}
+
+ZTEST(codec, test_bornes_value)
+{
+	const int32_t values[] = {INT16_MIN, -256, -1, 256, INT16_MAX};
+
+	for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
+		struct sample origin = {.seq = 1, .value = values[i]};
+		struct sample trouve;
+		uint8_t trame[can_payload_len];
+
+		encode_can_payload(&origin, trame);
+		decode_can_payload(trame, &trouve);
+
+		zassert_equal(trouve.value, origin.value,
+			      "attendu %d, trouve %d", origin.value, trouve.value);
 	}
 }
 
