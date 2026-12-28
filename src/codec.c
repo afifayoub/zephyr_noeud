@@ -9,5 +9,5 @@ void encode_can_payload(const struct sample *s, uint8_t out[can_payload_len]){
 
 void decode_can_payload(const uint8_t in[can_payload_len], struct sample *s){
     s->seq = in[0] | ((uint32_t) in[1] << 8);
-    s->value = (int16_t)(in[2] | (in[3] << 8));
+    s->value = (in[2] | (in[3] << 8));
 }
